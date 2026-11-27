@@ -14,7 +14,10 @@ const save=msg=>{let ok=true;try{localStorage.setItem('ashokam_portal',JSON.stri
 function toast(m,t='ok'){let c=document.getElementById('toasts');if(!c){c=document.createElement('div');c.id='toasts';c.setAttribute('aria-live','polite');document.body.appendChild(c)}
  const e=document.createElement('div');e.className='toast '+t;e.setAttribute('role',t==='ok'?'status':'alert');e.textContent=(t==='ok'?'✓ ':'⚠ ')+m;e.onclick=()=>e.remove();c.appendChild(e);setTimeout(()=>e.remove(),t==='ok'?3200:6000)}
 addEventListener('error',()=>toast('Something went wrong. Please refresh the page and try again.','err'));
-function labelTables(){document.querySelectorAll('table:not([data-rt])').forEach(t=>{t.dataset.rt=1;const hr=t.querySelector('tr');if(!hr||hr.children.length<2||![...hr.children].every(c=>c.tagName==='TH'))return;t.classList.add('rt');hr.classList.add('hr');const h=[...hr.children].map(c=>c.textContent.trim());t.querySelectorAll('tr').forEach(r=>{if(r===hr)return;[...r.children].forEach((c,i)=>{c.dataset.l=h[i]||'';if(!c.textContent.trim()&&!c.querySelector('button,img,span,a,input'))c.classList.add('e')})})})}
+function labelTables(){document.querySelectorAll('table:not([data-rt])').forEach(t=>{t.dataset.rt=1;
+ t.querySelectorAll('td').forEach(c=>{if(!c.children.length&&/^\d{4}-\d{2}-\d{2}( → \d{4}-\d{2}-\d{2})?$/.test(c.textContent.trim()))c.innerHTML=c.textContent.trim().split(' → ').map(d=>`<span class="nw">${d}</span>`).join(' → ')});
+ const hr=t.querySelector('tr');if(!hr||hr.children.length<2)return;
+ if(![...hr.children].every(c=>c.tagName==='TH')){t.classList.add('lst');t.querySelectorAll('td').forEach(c=>{if(c.textContent.trim().length>30)c.classList.add('wide')});return}t.classList.add('rt');hr.classList.add('hr');const h=[...hr.children].map(c=>c.textContent.trim());t.querySelectorAll('tr').forEach(r=>{if(r===hr)return;[...r.children].forEach((c,i)=>{c.dataset.l=h[i]||'';if(!c.textContent.trim()&&!c.querySelector('button,img,span,a,input'))c.classList.add('e')})})})}
 new MutationObserver(labelTables).observe(document.body,{childList:true,subtree:true});
 const uid=()=>Math.random().toString(36).slice(2,9);
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
