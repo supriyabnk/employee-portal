@@ -5,6 +5,6 @@ function profile(){const m=ME();
  <label style="margin-top:12px">Biometric enrollment</label>${bioPills(m)}</div>
  <div><form id="cf" class="card grid"><b>Contact details</b><div><label>Phone</label><input name="phone" value="${H(m.phone)}"></div><div><label>Email</label><input type="email" name="email" value="${H(m.email)}"></div><button class="p">Save</button></form>
  <form id="pf" class="card grid"><b>Change password</b><div><label>Current password</label><input type="password" name="c" required></div><div><label>New password (min 6)</label><input type="password" name="n" minlength="6" required></div><button class="p">Update password</button></form></div></div>`;
- $('#cf').onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.target);m.phone=f.get('phone');m.email=f.get('email');save();alert('Saved.')};
- $('#pf').onsubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target);if(m.pass!==await sha(f.get('c')))return alert('Current password is wrong.');m.pass=await sha(f.get('n'));save();ev.target.reset();alert('Password updated.')}}
+ $('#cf').onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.target);m.phone=f.get('phone');m.email=f.get('email');save('Contact details saved')};
+ $('#pf').onsubmit=async ev=>{ev.preventDefault();const f=new FormData(ev.target);if(m.pass!==await sha(f.get('c')))return toast('Current password is wrong.','err');m.pass=await sha(f.get('n'));save('Password updated');ev.target.reset()}}
 if(ME())profile();

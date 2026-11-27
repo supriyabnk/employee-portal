@@ -8,8 +8,14 @@ let REMOTE=false;
 try{const x=new XMLHttpRequest();x.open('GET','/api/state',false);x.send();if(x.status===200){REMOTE=true;if(x.responseText&&x.responseText!=='null')S=JSON.parse(x.responseText)}}catch(e){}
 S.emps=S.emps||[];S.att=S.att||{};S.hol=S.hol||{};S.pay=S.pay||[];
 S.notes=S.notes||[];S.leaves=S.leaves||[];
-const save=()=>{try{localStorage.setItem('ashokam_portal',JSON.stringify(S))}catch(e){}
- if(REMOTE)try{const x=new XMLHttpRequest();x.open('PUT','/api/state',false);x.setRequestHeader('Content-Type','application/json');x.send(JSON.stringify(S))}catch(e){}};
+const save=msg=>{let ok=true;try{localStorage.setItem('ashokam_portal',JSON.stringify(S))}catch(e){}
+ if(REMOTE)try{const x=new XMLHttpRequest();x.open('PUT','/api/state',false);x.setRequestHeader('Content-Type','application/json');x.send(JSON.stringify(S));ok=x.status===200}catch(e){ok=false}
+ if(!ok)toast('Could not save to the server. Your change is only on this device. Check your connection and try again.','err');else if(msg)toast(msg)};
+function toast(m,t='ok'){let c=document.getElementById('toasts');if(!c){c=document.createElement('div');c.id='toasts';c.setAttribute('aria-live','polite');document.body.appendChild(c)}
+ const e=document.createElement('div');e.className='toast '+t;e.setAttribute('role',t==='ok'?'status':'alert');e.textContent=(t==='ok'?'✓ ':'⚠ ')+m;e.onclick=()=>e.remove();c.appendChild(e);setTimeout(()=>e.remove(),t==='ok'?3200:6000)}
+addEventListener('error',()=>toast('Something went wrong. Please refresh the page and try again.','err'));
+function labelTables(){document.querySelectorAll('table:not([data-rt])').forEach(t=>{t.dataset.rt=1;const hr=t.querySelector('tr');if(!hr||hr.children.length<2||![...hr.children].every(c=>c.tagName==='TH'))return;t.classList.add('rt');hr.classList.add('hr');const h=[...hr.children].map(c=>c.textContent.trim());t.querySelectorAll('tr').forEach(r=>{if(r===hr)return;[...r.children].forEach((c,i)=>{c.dataset.l=h[i]||'';if(!c.textContent.trim()&&!c.querySelector('button,img,span,a,input'))c.classList.add('e')})})})}
+new MutationObserver(labelTables).observe(document.body,{childList:true,subtree:true});
 const uid=()=>Math.random().toString(36).slice(2,9);
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=iso(new Date()),money=n=>'NPR '+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -53,3 +59,4 @@ document.querySelectorAll('[data-th]').forEach(b=>b.onclick=toggleTheme);
 function render(){window.__page&&window.__page()}
 const empOpts=(sel,all)=>(all?'<option value="">All employees</option>':'')+S.emps.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${H(e.name)}</option>`).join('');
 function open(h){const d=$('#dlg');d.innerHTML=h;d.showModal()}const close=()=>$('#dlg').close();
+labelTables();
