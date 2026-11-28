@@ -3,7 +3,7 @@
 (function(){
 const PW=595.28,PH=783.7,ML=33,MR=562;            // page size and side margins (pt) - same proportions as the letterhead
 const C=(h)=>{const n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
-const NAVY='#1B2A5B',MUT='#667085',LINE='#D5DAE6';
+const NAVY='#1B2A5B',MUT='#667085',LINE='#D5DAE6',GOLD='#F5A800';
 const KIND={ // status text, text colour, row fill
  present:['Present','#12A150',null],leave:['Leave','#B7791F','#FDF3DC'],holiday:['Holiday','#6B46C1','#EFE8FB'],
  absent:['Absent','#D92D20','#FDE8E6'],wk:['Weekly off','#667085','#EEF0F4'],nj:['Not joined','#667085','#EEF0F4'],'':['-','#667085',null]};
@@ -21,7 +21,7 @@ async function embedPhoto(doc,src){
 
 async function attendanceReport(m,month){
  await loadLib();
- const{PDFDocument,StandardFonts,rgb,pushGraphicsState,popGraphicsState,rectangle,clip,endPath}=PDFLib;
+ const{PDFDocument,StandardFonts,rgb,pushGraphicsState,popGraphicsState,moveTo,appendBezierCurve,closePath,clip,endPath}=PDFLib;
  const doc=await PDFDocument.create();
  const F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
  const r=await fetch('assets/letterhead.jpg');if(!r.ok)throw new Error('Letterhead image missing');
@@ -60,7 +60,7 @@ async function attendanceReport(m,month){
  }
 
  // ---- layout: first page has the profile block, later pages only the table ----
- const TOP=252,Y1=TOP+100+22+18+12+18,Y2=TOP+18; // y (from top) where rows start on page 1 / later pages
+ const CH=118,TOP=252,Y1=TOP+CH+22+18+12+18,Y2=TOP+18; // y (from top) where rows start on page 1 / later pages
  const plan=limit=>{const pgs=[[]];let y=Y1;for(const rw of rows){if(y+rw.h>limit&&pgs[pgs.length-1].length){pgs.push([]);y=Y2}pgs[pgs.length-1].push(rw);y+=rw.h}return{pgs,end:y}};
  let P=plan(712);if(P.end>645)P=plan(640); // keep room for the signature on the last page
  const total=P.pgs.length;
@@ -79,22 +79,26 @@ async function attendanceReport(m,month){
 
  // ---- page 1: employee profile ----
  newPage(1);
- box(ML,TOP,MR-ML,100,{fill:'#FFFFFF',op:.9,line:LINE});
- const px=ML+12,py=TOP+14,ps=72;
- if(photo){const sc=Math.max(ps/photo.width,ps/photo.height),w=photo.width*sc,h=photo.height*sc;
-  page.pushOperators(pushGraphicsState(),rectangle(px,PH-py-ps,ps,ps),clip(),endPath());
-  page.drawImage(photo,{x:px+(ps-w)/2,y:PH-py-ps+(ps-h)/2,width:w,height:h});page.pushOperators(popGraphicsState())}
- else{box(px,py,ps,ps,{fill:'#E8EEFC'});T((san(m.name)[0]||'?').toUpperCase(),px+ps/2,py+ps/2+10,{b:1,s:30,c:1,col:'#1F4FD8'})}
- box(px,py,ps,ps,{line:LINE,bw:.8});
- const tx=ML+98;
- T(m.name,tx,TOP+26,{b:1,s:14,col:NAVY});
- T([m.pos,m.type].filter(Boolean).join('  |  '),tx,TOP+39,{s:9.5,col:MUT});
- const fld=(l,v,x,y)=>{T(l.toUpperCase(),x,y,{b:1,s:7,col:MUT});T(v||'-',x,y+11,{s:9.5})};
- fld('Employee ID',String(m.id||'').toUpperCase(),tx,TOP+53);fld('Date of birth',m.dob,tx+130,TOP+53);fld('Joining date',m.join,tx+260,TOP+53);
- fld('Phone',m.phone,tx,TOP+78);fld('Email',m.email,tx+130,TOP+78);
+ box(ML,TOP,MR-ML,CH,{fill:'#FFFFFF',op:.92,line:LINE});
+ const R=40,cx=ML+18+R,cy=TOP+CH/2;                               // round photo, filled edge to edge
+ if(photo){const k=Math.max(2*R/photo.width,2*R/photo.height),w=photo.width*k,h=photo.height*k,K=.5523*R,X=cx,Y=PH-cy;
+  const dy=Math.min(Math.max((h-2*R)*.22,0),h-2*R);                // keep the head in frame: crop more from the bottom than the top
+  page.pushOperators(pushGraphicsState(),moveTo(X+R,Y),appendBezierCurve(X+R,Y+K,X+K,Y+R,X,Y+R),appendBezierCurve(X-K,Y+R,X-R,Y+K,X-R,Y),
+   appendBezierCurve(X-R,Y-K,X-K,Y-R,X,Y-R),appendBezierCurve(X+K,Y-R,X+R,Y-K,X+R,Y),closePath(),clip(),endPath());
+  page.drawImage(photo,{x:cx-w/2,y:Y-h/2-(h-2*R)/2+dy,width:w,height:h});page.pushOperators(popGraphicsState())}
+ else{page.drawCircle({x:cx,y:PH-cy,size:R,color:col('#E8EEFC')});T((san(m.name)[0]||'?').toUpperCase(),cx,cy+11,{b:1,s:30,c:1,col:NAVY})}
+ page.drawCircle({x:cx,y:PH-cy,size:R,borderColor:col('#D9DCE4'),borderWidth:2});
+ const tx=ML+18+2*R+26;
+ T(m.name,tx,TOP+31,{b:1,s:16,col:NAVY});
+ T([m.pos,m.type].filter(Boolean).join('  \u00B7  '),tx,TOP+46,{s:9.5,col:MUT});
+ hline(TOP+57,tx,MR-16);
+ const fld=(l,v,x,y)=>{T(l.toUpperCase(),x,y,{b:1,s:7,col:MUT});T(v||'-',x,y+12,{s:10})};
+ const c2=tx+120,c3=tx+240;
+ fld('Employee ID',String(m.id||'').toUpperCase(),tx,TOP+71);fld('Date of birth',m.dob,c2,TOP+71);fld('Joining date',m.join,c3,TOP+71);
+ fld('Phone',m.phone,tx,TOP+95);fld('Email',m.email,c2,TOP+95);
 
  // ---- period + summary ----
- let y=TOP+100+22;
+ let y=TOP+CH+22;
  T('Attendance for '+MN[mo-1]+' '+yy,ML,y,{b:1,s:11.5,col:NAVY});
  y+=18;let x=ML;
  for(const[k,n]of[['present',st.present],['leave',st.leave],['holiday',st.holiday],['absent',st.absent]]){
