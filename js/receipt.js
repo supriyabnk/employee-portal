@@ -86,7 +86,7 @@ async function salaryReceipt(m,p){
  // receiver signature (left) and company signature (right)
  hline(668,ML,ML+170,NAVY,.8);
  T(m.name,ML,682,{b:1,s:10});T(m.pos||m.type||'',ML,695,{s:10});T('(Signature of receiver)',ML,707,{s:7.5,col:MUT});
- T('Regards,',MR,662,{s:10,r:1});T('Sunny Agarwal',MR,675,{b:1,s:10,r:1});T('Team Lead',MR,688,{s:10,r:1});T('Ashokam Infotech Pvt. Ltd.',MR,701,{s:10,r:1});
+ T('Regards,',MR,662,{s:10,r:1});T('Alok Sinha',MR,675,{b:1,s:10,r:1});T('Finance, Co-founder',MR,688,{s:10,r:1});T('Ashokam Infotech Pvt. Ltd.',MR,701,{s:10,r:1});
 
  doc.setTitle('Receipt '+inv+' - '+san(m.name));doc.setAuthor('Ashokam Infotech Pvt. Ltd.');doc.setSubject(inv);doc.setCreator('Ashokam Employee Portal');
  const bytes=await doc.save();
